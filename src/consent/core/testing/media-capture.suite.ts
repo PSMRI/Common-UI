@@ -106,6 +106,18 @@ export function mediaCaptureSuite(MediaCaptureComponent: Type<MediaCaptureBase>,
       (window as any).Audio = realAudio;
     });
 
+    it('shows a required mark only when the capture is required', () => {
+      create('voice');
+      expect(fixture.nativeElement.querySelector('.consent-media-required')).toBeNull();
+      fixture.componentRef.setInput('text', { ...component.text, recordingRequired: 'Required' });
+      fixture.componentRef.setInput('required', true);
+      fixture.detectChanges();
+      const mark = fixture.nativeElement.querySelector('.consent-media-required') as HTMLElement;
+      expect(mark.textContent!.trim()).toBe('*');
+      expect(mark.getAttribute('aria-hidden')).toBe('true');
+      expect(fixture.nativeElement.textContent).toContain('(Required)');
+    });
+
     it('takes a photo with the host camera and emits it as a blob', () => {
       camera.capture.and.returnValue(of(PNG));
       create('photo');
@@ -148,6 +160,22 @@ export function mediaCaptureSuite(MediaCaptureComponent: Type<MediaCaptureBase>,
       expect(component.error).toBe('fileTooLarge');
       expect(component.previewUrl).toBeNull();
       expect(component.errorText).toBe('Too big, max 2 MB');
+      const alert = fixture.nativeElement.querySelector('[role="alert"]');
+      expect(alert?.textContent).toContain('Too big, max 2 MB');
+    });
+
+    it('shows the maximum file size under the photo buttons', () => {
+      create('photo');
+      component.text = { ...component.text, maxFileSize: 'Max size: {max} MB' };
+      fixture.detectChanges();
+      const hint = fixture.nativeElement.querySelector('.consent-media-size-hint');
+      expect(hint?.textContent.trim()).toBe('Max size: 2 MB');
+    });
+
+    it('shows no size hint for a voice capture', () => {
+      create('voice');
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.consent-media-size-hint')).toBeNull();
     });
 
     it('refuses a recording over 5 MB', () => {

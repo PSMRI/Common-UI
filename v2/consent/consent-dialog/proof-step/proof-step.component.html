@@ -38,6 +38,7 @@
         </div>
         <app-consent-media-capture
           kind="voice"
+          [required]="true"
           [text]="text"
           [label]="text?.recordAgreement"
           [recordLabel]="text?.recordAgreementButton"
@@ -82,6 +83,7 @@
         }
         <app-consent-media-capture
           kind="voice"
+          [required]="true"
           [text]="text"
           [label]="text?.recordConversation"
           [recordLabel]="text?.recordAgreementButton"
