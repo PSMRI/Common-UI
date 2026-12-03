@@ -9,6 +9,15 @@
   border-radius: 6px;
 }
 .consent-media-label { font-weight: 500; color: #212121; }
+.consent-media-required { margin-left: 2px; color: #d32f2f; font-weight: 600; }
+.consent-media-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
 .consent-media-preview { max-height: 160px; max-width: 100%; border: 1px solid #e0e0e0; border-radius: 6px; }
 .consent-media-audio { width: 100%; max-width: 420px; }
 .consent-media-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

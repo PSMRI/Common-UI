@@ -8,7 +8,13 @@
     [attr.accept]="kind === 'photo' ? 'image/*' : 'audio/*'"
     (change)="onFile(file)"
   />
-  <span class="consent-media-label">{{ label }}</span>
+  <span class="consent-media-label">
+    {{ label }}
+    <ng-container *ngIf="required">
+      <span class="consent-media-required" aria-hidden="true">*</span>
+      <span class="consent-media-sr-only">({{ text?.recordingRequired }})</span>
+    </ng-container>
+  </span>
   <ng-container *ngIf="previewUrl">
     <img *ngIf="kind === 'photo'" class="consent-media-preview" [src]="previewUrl" [alt]="label" />
     <audio
@@ -84,6 +90,9 @@
       {{ uploadLabel || text?.upload }}
     </button>
   </div>
+  <p *ngIf="kind === 'photo' && !previewUrl" class="consent-inline-hint consent-media-size-hint">
+    {{ maxSizeHint }}
+  </p>
   <p *ngIf="error" class="consent-inline-error" role="alert">
     <mat-icon>error_outline</mat-icon>
     {{ errorText }}
