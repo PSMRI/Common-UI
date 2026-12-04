@@ -8,7 +8,13 @@
     [attr.accept]="kind === 'photo' ? 'image/*' : 'audio/*'"
     (change)="onFile(file)"
   />
-  <span class="text-sm font-medium text-foreground">{{ label }}</span>
+  <span class="text-sm font-medium text-foreground">
+    {{ label }}
+    @if (required) {
+      <span class="consent-media-required text-destructive" aria-hidden="true">*</span>
+      <span class="sr-only">({{ text?.recordingRequired }})</span>
+    }
+  </span>
   @if (previewUrl) {
     @if (kind === 'photo') {
       <img class="max-h-40 w-fit rounded-lg border border-input object-contain" [src]="previewUrl" [alt]="label" />
@@ -77,6 +83,9 @@
         </button>
       }
     </div>
+    @if (kind === 'photo') {
+      <p class="consent-media-size-hint m-0 text-xs text-muted-foreground">{{ maxSizeHint }}</p>
+    }
   }
   @if (error) {
     <p class="m-0 flex items-center gap-1.5 text-sm text-destructive" role="alert">
