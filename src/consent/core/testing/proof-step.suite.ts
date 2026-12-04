@@ -157,6 +157,15 @@ describe(`ProofStepComponent (${track})`, () => {
       expect(proofs[proofs.length - 1]).toEqual({ declarationAgreed: false, voiceClip: blob, voiceDurationSec: 5 });
     });
 
+    it('marks the agreement recording as required for self-read and read aloud', () => {
+      component.text = { ...component.text, recordingRequired: 'Required' };
+      for (const mode of ['SELF_READ', 'READ_ALOUD'] as ConsentMode[]) {
+        show(mode);
+        expect(child<{ required: boolean }>('app-consent-media-capture').required).withContext(mode).toBeTrue();
+        expect(fixture.nativeElement.querySelector('.consent-media-required')).withContext(mode).not.toBeNull();
+      }
+    });
+
     it('passes the server upload state to the recorder and its request up', () => {
       const requested = jasmine.createSpy('uploadRecording');
       component.uploadRecording.subscribe(requested);

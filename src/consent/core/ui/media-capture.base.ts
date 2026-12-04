@@ -51,6 +51,8 @@ export abstract class MediaCaptureBase implements OnDestroy {
   @Input() text: any;
   @Input() kind: 'photo' | 'voice' = 'photo';
   @Input() label = '';
+  /** The recording or photo is needed before the patient can accept: shows a required mark. */
+  @Input() required = false;
   /** Feature 003: voice length limits; Read aloud agreement uses 2–60. */
   /** Feature 003: record button text; empty means the default voice clip text. */
   @Input() recordLabel = '';
@@ -152,14 +154,23 @@ export abstract class MediaCaptureBase implements OnDestroy {
     this.releaseStream();
   }
 
+  /** Largest file the Consent-API accepts for this capture, in MB (shown as a hint and in the error). */
+  get maxSizeMb(): string {
+    return String(maxEvidenceBytes(this.kind) / (1024 * 1024));
+  }
+
+  /** "Maximum file size: 2 MB" — shown under the photo buttons before anything is chosen. */
+  get maxSizeHint(): string {
+    return (this.text?.maxFileSize || '').replace('{max}', this.maxSizeMb);
+  }
+
   /** The error message; non-default limits use the `{min}` / `{max}` texts (feature 003). */
   get errorText(): string {
     if (!this.error) {
       return '';
     }
     if (this.error === 'fileTooLarge') {
-      const mb = String(maxEvidenceBytes(this.kind) / (1024 * 1024));
-      return (this.text?.fileTooLarge || '').replace('{max}', mb);
+      return (this.text?.fileTooLarge || '').replace('{max}', this.maxSizeMb);
     }
     let key: string = this.error;
     if (this.error === 'voiceTooShort' && this.minSeconds !== 30) {
