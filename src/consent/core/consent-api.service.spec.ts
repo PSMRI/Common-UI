@@ -88,6 +88,25 @@ describe('ConsentApiService', () => {
       .flush(mockOk(mockNotice('hi')));
   });
 
+  it("gets the service line's purposes and pending actions (feature 013)", () => {
+    service.getNotice('REGISTRATION', 'en', 12, 'MMU').subscribe();
+    http
+      .expectOne(
+        'http://api/consent/v1/notices/active?context=REGISTRATION&lang=en&projectId=12&serviceLine=MMU'
+      )
+      .flush(mockOk(mockNotice('en')));
+    service.getPendingActions(42, 'REVISIT', 'MMU').subscribe();
+    http
+      .expectOne('http://api/consent/v1/principals/42/pending-actions?context=REVISIT&serviceLine=MMU')
+      .flush(mockOk([]));
+    let out: unknown;
+    service.getPendingActionsBatch([101], 'MMU').subscribe((v) => (out = v));
+    const req = http.expectOne('http://api/consent/v1/principals/pending-actions/batch?serviceLine=MMU');
+    expect(req.request.body).toEqual({ beneficiaryRegIds: [101] });
+    req.flush(mockOk({ '101': [] }));
+    expect(out).toEqual({ '101': [] });
+  });
+
   it('gets pending actions of many patients in one call (feature 003)', () => {
     let out: unknown;
     service.getPendingActionsBatch([101, 102]).subscribe((v) => (out = v));

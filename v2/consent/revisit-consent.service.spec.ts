@@ -26,6 +26,7 @@ import { environment } from 'src/environments/environment';
 import { notConfiguredConfig } from '../../src/consent/core/consent-config';
 import { ConsentApiService } from '../../src/consent/core/consent-api.service';
 import { ConsentConfigService } from '../../src/consent/core/consent-config.service';
+import { ConsentContextService } from '../../src/consent/core/consent-context.service';
 import { ConsentDialogResult, PendingAction } from '../../src/consent/core/consent.models';
 import { mockResolvedConfig } from '../../src/consent/core/testing/consent-config.mock';
 import { ConsentDialogService } from './consent-dialog.service';
@@ -67,8 +68,13 @@ describe('RevisitConsentService (feature 003)', () => {
     config = jasmine.createSpyObj<ConsentConfigService>('ConsentConfigService', ['load']);
     config.load.and.returnValue(of(mockResolvedConfig('full', 'REVISIT')));
     dialog = jasmine.createSpyObj<ConsentDialogService>('ConsentDialogService', ['open']);
+    const context = jasmine.createSpyObj<ConsentContextService>('ConsentContextService', [
+      'serviceLineCode',
+    ]);
+    context.serviceLineCode.and.returnValue('MMU');
     TestBed.configureTestingModule({
       providers: [
+        { provide: ConsentContextService, useValue: context },
         { provide: ConsentApiService, useValue: api },
         { provide: ConsentConfigService, useValue: config },
         { provide: ConsentDialogService, useValue: dialog },
@@ -94,7 +100,7 @@ describe('RevisitConsentService (feature 003)', () => {
       let out: Set<number> | undefined;
       service.pendingIds([101, 102, NaN]).subscribe((s) => (out = s));
       expect(config.load).toHaveBeenCalledWith('REVISIT');
-      expect(api.getPendingActionsBatch).toHaveBeenCalledOnceWith([101, 102]);
+      expect(api.getPendingActionsBatch).toHaveBeenCalledOnceWith([101, 102], 'MMU');
       expect(Array.from(out!)).toEqual([101]);
     });
 
@@ -128,7 +134,7 @@ describe('RevisitConsentService (feature 003)', () => {
       api.getPendingActions.and.returnValue(of([{ ...missing[0], reason: 'RECONSENT_REQUIRED' }]));
       dialog.open.and.returnValue(of(closedWith('GRANTED')));
       expect(ensure()).toEqual({ proceed: true, pending: false });
-      expect(api.getPendingActions).toHaveBeenCalledWith(101, 'REVISIT');
+      expect(api.getPendingActions).toHaveBeenCalledWith(101, 'REVISIT', 'MMU');
       expect(dialog.open).toHaveBeenCalledWith(
         jasmine.objectContaining({
           context: 'REVISIT',
