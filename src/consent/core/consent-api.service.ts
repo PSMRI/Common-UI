@@ -101,15 +101,19 @@ export class ConsentApiService {
     );
   }
 
-  /** projectId: the project's published notice, or the central one when it has none. */
+  /**
+   * projectId: the project's published notice, or the central one when it has none.
+   * serviceLine: the notice lists the purposes Admin mapped to that service line (feature 013).
+   */
   getNotice(
     context: ConsentContextType,
     lang: string,
-    projectId?: number | null
+    projectId?: number | null,
+    serviceLine?: string | null
   ): Observable<Notice> {
     return this.unwrap(
       this.http.get<OutputResponse<Notice>>(
-        this.url(CONSENT_PATHS.activeNotice(context, lang, projectId))
+        this.url(CONSENT_PATHS.activeNotice(context, lang, projectId, serviceLine))
       )
     );
   }
@@ -187,11 +191,12 @@ export class ConsentApiService {
   /** context: REVISIT for a returning patient; the server defaults to REGISTRATION. */
   getPendingActions(
     benRegId: number,
-    context?: ConsentContextType
+    context?: ConsentContextType,
+    serviceLine?: string | null
   ): Observable<PendingAction[]> {
     return this.unwrap(
       this.http.get<OutputResponse<PendingAction[]>>(
-        this.url(CONSENT_PATHS.pendingActions(benRegId, context))
+        this.url(CONSENT_PATHS.pendingActions(benRegId, context, serviceLine))
       )
     );
   }
@@ -201,7 +206,8 @@ export class ConsentApiService {
    * PENDING_BATCH_MAX ids, so longer lists go in several calls and the results are merged.
    */
   getPendingActionsBatch(
-    benRegIds: number[]
+    benRegIds: number[],
+    serviceLine?: string | null
   ): Observable<{ [benRegId: string]: PendingAction[] }> {
     if (benRegIds.length === 0) {
       return of({});
@@ -211,7 +217,7 @@ export class ConsentApiService {
       calls.push(
         this.unwrap(
           this.http.post<OutputResponse<{ [benRegId: string]: PendingAction[] }>>(
-            this.url(CONSENT_PATHS.pendingActionsBatch),
+            this.url(CONSENT_PATHS.pendingActionsBatchFor(serviceLine)),
             { beneficiaryRegIds: benRegIds.slice(i, i + PENDING_BATCH_MAX) }
           )
         )

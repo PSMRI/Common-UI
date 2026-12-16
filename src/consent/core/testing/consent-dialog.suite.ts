@@ -71,6 +71,7 @@ describe(`ConsentDialogComponent (${track})`, () => {
   let dialogRef: jasmine.SpyObj<{ close: (r?: unknown) => void }>;
   let confirmation: jasmine.SpyObj<ConfirmationService>;
   let configService: jasmine.SpyObj<ConsentConfigService>;
+  let consentContext: jasmine.SpyObj<ConsentContextService>;
   const text = {
     configLoadFailed: 'Settings failed',
     configOtpNoPhone: 'OTP needs a phone',
@@ -128,8 +129,13 @@ describe(`ConsentDialogComponent (${track})`, () => {
     confirmation = jasmine.createSpyObj<ConfirmationService>('ConfirmationService', ['confirm', 'alert']);
     configService = jasmine.createSpyObj<ConsentConfigService>('ConsentConfigService', ['load']);
     configService.load.and.returnValue(of(mockResolvedConfig('all')));
-    const context = jasmine.createSpyObj<ConsentContextService>('ConsentContextService', ['context']);
+    const context = jasmine.createSpyObj<ConsentContextService>('ConsentContextService', [
+      'context',
+      'serviceLineCode',
+    ]);
     context.context.and.returnValue(ctx);
+    context.serviceLineCode.and.returnValue('MMU');
+    consentContext = context;
     TestBed.configureTestingModule({
       imports: [ConsentDialogComponent],
       providers: [
@@ -170,10 +176,17 @@ describe(`ConsentDialogComponent (${track})`, () => {
     expect(buttonByText('Accept')).toBeUndefined();
   });
 
+  it('asks for the notice without a service line when the session has none (feature 013)', () => {
+    consentContext.serviceLineCode.and.returnValue(null);
+    component.loadNotice('hi');
+    expect(api.getNotice).toHaveBeenCalledWith('REGISTRATION', 'hi', 5, null);
+  });
+
   it('loads the notice in the chosen language with every switch off', () => {
     component.loadNotice('hi');
     fixture.detectChanges();
-    expect(api.getNotice).toHaveBeenCalledWith('REGISTRATION', 'hi', 5);
+    // Feature 013: the notice lists the purposes Admin mapped to the session's service line.
+    expect(api.getNotice).toHaveBeenCalledWith('REGISTRATION', 'hi', 5, 'MMU');
     expect(component.step).toBe('DECIDE');
     expect(Object.values(component.draft.decisions).every((v) => !v)).toBeTrue();
     expect(buttonByText('Accept').disabled).toBeTrue();
@@ -748,7 +761,7 @@ describe(`ConsentDialogComponent (${track})`, () => {
     it("loads the project's own notice (feature 003)", () => {
       useConfig(mockResolvedConfig('full'));
       component.loadNotice('hi');
-      expect(api.getNotice).toHaveBeenCalledWith('REGISTRATION', 'hi', 12);
+      expect(api.getNotice).toHaveBeenCalledWith('REGISTRATION', 'hi', 12, 'MMU');
     });
 
     it('pre-ticks the default mode when the notice loads', () => {
