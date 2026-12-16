@@ -61,6 +61,24 @@ describe('ConsentContextService', () => {
     expect(ctx.serviceLine).toBeNull();
   });
 
+  describe('serviceLineCode (feature 013)', () => {
+    it('returns a valid session service line', () => {
+      expect(service.serviceLineCode()).toBe('MMU');
+    });
+
+    it('returns null when missing', () => {
+      store = {};
+      expect(service.serviceLineCode()).toBeNull();
+    });
+
+    it('returns null for a value the service would reject', () => {
+      store = { serviceName: 'Mobile Medical Unit' };
+      expect(service.serviceLineCode()).toBeNull();
+      store = { serviceName: 'A'.repeat(31) };
+      expect(service.serviceLineCode()).toBeNull();
+    });
+  });
+
   describe('toIsoWithOffset', () => {
     it('formats local time with a positive offset', () => {
       const d = new Date(2026, 0, 5, 9, 3, 7);

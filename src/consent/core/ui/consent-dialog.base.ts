@@ -266,7 +266,12 @@ export abstract class ConsentDialogBase implements OnInit, DoCheck, OnDestroy {
     this.noNotice = false;
     const projectId = this.config ? this.config.projectId : null;
     this.consentApi
-      .getNotice(this.options.context, languageCode, projectId)
+      .getNotice(
+        this.options.context,
+        languageCode,
+        projectId,
+        this.consentContext.serviceLineCode()
+      )
       .subscribe({
         next: notice => {
           if (notice.source === 'CENTRAL') {

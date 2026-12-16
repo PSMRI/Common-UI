@@ -26,6 +26,7 @@ import { environment } from 'src/environments/environment';
 import { notConfiguredConfig } from './core/consent-config';
 import { ConsentApiService } from './core/consent-api.service';
 import { ConsentConfigService } from './core/consent-config.service';
+import { ConsentContextService } from './core/consent-context.service';
 import { ConsentDialogResult, PendingAction } from './core/consent.models';
 import { mockResolvedConfig } from './core/testing/consent-config.mock';
 import { ConsentDialogService } from './consent-dialog.service';
@@ -74,8 +75,13 @@ describe('RevisitConsentService (feature 003)', () => {
     config = jasmine.createSpyObj<ConsentConfigService>('ConsentConfigService', ['load']);
     config.load.and.returnValue(of(mockResolvedConfig('full', 'REVISIT')));
     dialog = jasmine.createSpyObj<ConsentDialogService>('ConsentDialogService', ['open']);
+    const context = jasmine.createSpyObj<ConsentContextService>('ConsentContextService', [
+      'serviceLineCode',
+    ]);
+    context.serviceLineCode.and.returnValue('TM');
     TestBed.configureTestingModule({
       providers: [
+        { provide: ConsentContextService, useValue: context },
         { provide: ConsentApiService, useValue: api },
         { provide: ConsentConfigService, useValue: config },
         { provide: ConsentDialogService, useValue: dialog },
@@ -165,7 +171,7 @@ describe('RevisitConsentService (feature 003)', () => {
       );
       let out: Map<number, ConsentFlag> | undefined;
       service.consentFlags([101, 102, 103]).subscribe((m) => (out = m));
-      expect(api.getPendingActionsBatch).toHaveBeenCalledOnceWith([101, 102, 103]);
+      expect(api.getPendingActionsBatch).toHaveBeenCalledOnceWith([101, 102, 103], 'TM');
       expect(Array.from(out!.entries())).toEqual([
         [101, 'WITHDRAWN'],
         [102, 'PENDING'],
@@ -186,7 +192,7 @@ describe('RevisitConsentService (feature 003)', () => {
       let out: Set<number> | undefined;
       service.pendingIds([101, 102, NaN]).subscribe((s) => (out = s));
       expect(config.load).toHaveBeenCalledWith('REVISIT');
-      expect(api.getPendingActionsBatch).toHaveBeenCalledOnceWith([101, 102]);
+      expect(api.getPendingActionsBatch).toHaveBeenCalledOnceWith([101, 102], 'TM');
       expect(Array.from(out!)).toEqual([101]);
     });
 
@@ -220,7 +226,7 @@ describe('RevisitConsentService (feature 003)', () => {
       api.getPendingActions.and.returnValue(of([{ ...missing[0], reason: 'RECONSENT_REQUIRED' }]));
       dialog.open.and.returnValue(of(closedWith('GRANTED')));
       expect(ensure()).toEqual({ proceed: true, pending: false });
-      expect(api.getPendingActions).toHaveBeenCalledWith(101, 'REVISIT');
+      expect(api.getPendingActions).toHaveBeenCalledWith(101, 'REVISIT', 'TM');
       expect(dialog.open).toHaveBeenCalledWith(
         jasmine.objectContaining({
           context: 'REVISIT',

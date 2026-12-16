@@ -53,6 +53,9 @@ export function toIsoWithOffset(date: Date): string {
   );
 }
 
+/** The service accepts a service line of this shape only (feature 013). */
+const SERVICE_LINE_PATTERN = /^[A-Za-z0-9_.:-]{1,30}$/;
+
 /** Session values attached to every consent as proof (research R13). */
 @Injectable({ providedIn: 'root' })
 export class ConsentContextService {
@@ -68,6 +71,16 @@ export class ConsentContextService {
       deviceId: getDeviceId(),
       capturedAt: toIsoWithOffset(now),
     };
+  }
+
+  /**
+   * The service line to send when asking for the purposes to show, or null when the session
+   * value is missing or not a valid code (the service then lists the notice's own purposes).
+   * Feature 013.
+   */
+  serviceLineCode(): string | null {
+    const value = this.stringItem('serviceName');
+    return value !== null && SERVICE_LINE_PATTERN.test(value) ? value : null;
   }
 
   private numberItem(key: string): number | null {

@@ -20,12 +20,13 @@
  * along with this program.  If not, see https://www.gnu.org/licenses/.
  */
 
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { ConsentApiService } from './core/consent-api.service';
 import { ResolvedConsentConfig } from './core/consent-config.models';
 import { ConsentConfigService } from './core/consent-config.service';
+import { ConsentContextService } from './core/consent-context.service';
 import { isConsentFeatureEnabled } from './core/consent-feature';
 import { ConsentEventType, PatientConsents, PendingAction } from './core/consent.models';
 import { ConsentDialogService } from './consent-dialog.service';
@@ -74,6 +75,9 @@ export function eventTypeFor(actions: PendingAction[]): ConsentEventType {
  */
 @Injectable({ providedIn: 'root' })
 export class RevisitConsentService {
+  /** Pending actions are checked against the purposes mapped to this service line (feature 013). */
+  private readonly consentContext = inject(ConsentContextService);
+
   constructor(
     private consentApi: ConsentApiService,
     private consentConfig: ConsentConfigService,
@@ -98,7 +102,9 @@ export class RevisitConsentService {
     }
     const pending$ = this.consentConfig.load('REVISIT').pipe(
       switchMap((config) =>
-        config.config.enabled ? this.consentApi.getPendingActionsBatch(ids) : of({})
+        config.config.enabled
+          ? this.consentApi.getPendingActionsBatch(ids, this.consentContext.serviceLineCode())
+          : of({})
       ),
       catchError(() => of({}))
     );
@@ -133,7 +139,11 @@ export class RevisitConsentService {
           return of(goAhead);
         }
         return forkJoin({
-          actions: this.consentApi.getPendingActions(patient.beneficiaryRegId, 'REVISIT'),
+          actions: this.consentApi.getPendingActions(
+            patient.beneficiaryRegId,
+            'REVISIT',
+            this.consentContext.serviceLineCode()
+          ),
           consents: this.consentApi
             .getConsents(patient.beneficiaryRegId)
             .pipe(catchError(() => of(null))),
