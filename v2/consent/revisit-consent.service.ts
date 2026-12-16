@@ -20,12 +20,13 @@
  * along with this program.  If not, see https://www.gnu.org/licenses/.
  */
 
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Observable, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { ConsentApiService } from '../../src/consent/core/consent-api.service';
 import { ResolvedConsentConfig } from '../../src/consent/core/consent-config.models';
 import { ConsentConfigService } from '../../src/consent/core/consent-config.service';
+import { ConsentContextService } from '../../src/consent/core/consent-context.service';
 import { isConsentFeatureEnabled } from '../../src/consent/core/consent-feature';
 import { ConsentEventType, PendingAction } from '../../src/consent/core/consent.models';
 import { ConsentDialogService } from './consent-dialog.service';
@@ -58,6 +59,9 @@ export function eventTypeFor(actions: PendingAction[]): ConsentEventType {
  */
 @Injectable({ providedIn: 'root' })
 export class RevisitConsentService {
+  /** Pending actions are checked against the purposes mapped to this service line (feature 013). */
+  private readonly consentContext = inject(ConsentContextService);
+
   constructor(
     private consentApi: ConsentApiService,
     private consentConfig: ConsentConfigService,
@@ -72,7 +76,9 @@ export class RevisitConsentService {
     }
     return this.consentConfig.load('REVISIT').pipe(
       switchMap((config) =>
-        config.config.enabled ? this.consentApi.getPendingActionsBatch(ids) : of({})
+        config.config.enabled
+          ? this.consentApi.getPendingActionsBatch(ids, this.consentContext.serviceLineCode())
+          : of({})
       ),
       map(
         (byId: { [benRegId: string]: PendingAction[] }) =>
@@ -94,7 +100,11 @@ export class RevisitConsentService {
           return of(goAhead);
         }
         return this.consentApi
-          .getPendingActions(patient.beneficiaryRegId, 'REVISIT')
+          .getPendingActions(
+            patient.beneficiaryRegId,
+            'REVISIT',
+            this.consentContext.serviceLineCode()
+          )
           .pipe(
             switchMap((actions) =>
               actions.length > 0 ? this.takeConsent(patient, config, actions) : of(goAhead)

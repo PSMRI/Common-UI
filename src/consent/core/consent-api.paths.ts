@@ -24,16 +24,24 @@
 // Appends the project, so the service returns that project's own notice (feature 003).
 const withProject = (projectId?: number | null) =>
   projectId === null || projectId === undefined ? '' : `&projectId=${projectId}`;
+// The service line, so the service returns the purposes Admin mapped to it (feature 013).
+const withServiceLine = (serviceLine?: string | null) =>
+  serviceLine ? `&serviceLine=${encodeURIComponent(serviceLine)}` : '';
 
 export const CONSENT_PATHS = {
   noticeLanguages: (context: string, projectId?: number | null) =>
     `/consent/v1/notices/active/languages?context=${encodeURIComponent(
       context
     )}${withProject(projectId)}`,
-  activeNotice: (context: string, lang: string, projectId?: number | null) =>
+  activeNotice: (
+    context: string,
+    lang: string,
+    projectId?: number | null,
+    serviceLine?: string | null
+  ) =>
     `/consent/v1/notices/active?context=${encodeURIComponent(
       context
-    )}&lang=${encodeURIComponent(lang)}${withProject(projectId)}`,
+    )}&lang=${encodeURIComponent(lang)}${withProject(projectId)}${withServiceLine(serviceLine)}`,
   consents: '/consent/v1/consents',
   evidence: '/consent/v1/evidence',
   evidenceFile: (evidenceId: string) =>
@@ -44,11 +52,18 @@ export const CONSENT_PATHS = {
   principalConsents: (benRegId: number) =>
     `/consent/v1/principals/${benRegId}/consents`,
   /** context: REGISTRATION (the server default) or REVISIT. */
-  pendingActions: (benRegId: number, context?: string) =>
-    `/consent/v1/principals/${benRegId}/pending-actions${
-      context ? `?context=${encodeURIComponent(context)}` : ''
-    }`,
+  pendingActions: (benRegId: number, context?: string, serviceLine?: string | null) => {
+    const query = `${context ? `&context=${encodeURIComponent(context)}` : ''}${withServiceLine(
+      serviceLine
+    )}`;
+    return `/consent/v1/principals/${benRegId}/pending-actions${query ? `?${query.slice(1)}` : ''}`;
+  },
   pendingActionsBatch: '/consent/v1/principals/pending-actions/batch',
+  /** The batch path with the caller's service line (feature 013). */
+  pendingActionsBatchFor: (serviceLine?: string | null) =>
+    `/consent/v1/principals/pending-actions/batch${
+      serviceLine ? `?serviceLine=${encodeURIComponent(serviceLine)}` : ''
+    }`,
   preferences: (benRegId: number) =>
     `/consent/v1/principals/${benRegId}/preferences`,
   withdrawals: (benRegId: number) =>

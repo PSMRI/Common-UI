@@ -50,6 +50,30 @@ describe('CONSENT_PATHS', () => {
     );
   });
 
+  it('adds the service line for its mapped purposes (feature 013)', () => {
+    expect(CONSENT_PATHS.activeNotice('REGISTRATION', 'en', 12, 'MMU')).toBe(
+      '/consent/v1/notices/active?context=REGISTRATION&lang=en&projectId=12&serviceLine=MMU'
+    );
+    expect(CONSENT_PATHS.activeNotice('REGISTRATION', 'en', null, 'A:B')).toBe(
+      '/consent/v1/notices/active?context=REGISTRATION&lang=en&serviceLine=A%3AB'
+    );
+    expect(CONSENT_PATHS.activeNotice('REGISTRATION', 'en', 12, null)).toBe(
+      '/consent/v1/notices/active?context=REGISTRATION&lang=en&projectId=12'
+    );
+    expect(CONSENT_PATHS.pendingActions(42, 'REVISIT', 'MMU')).toBe(
+      '/consent/v1/principals/42/pending-actions?context=REVISIT&serviceLine=MMU'
+    );
+    expect(CONSENT_PATHS.pendingActions(42, undefined, 'MMU')).toBe(
+      '/consent/v1/principals/42/pending-actions?serviceLine=MMU'
+    );
+    expect(CONSENT_PATHS.pendingActionsBatchFor('MMU')).toBe(
+      '/consent/v1/principals/pending-actions/batch?serviceLine=MMU'
+    );
+    expect(CONSENT_PATHS.pendingActionsBatchFor(null)).toBe(
+      '/consent/v1/principals/pending-actions/batch'
+    );
+  });
+
   it('has fixed write paths', () => {
     expect(CONSENT_PATHS.consents).toBe('/consent/v1/consents');
     expect(CONSENT_PATHS.evidence).toBe('/consent/v1/evidence');
