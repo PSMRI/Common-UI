@@ -123,6 +123,16 @@ describe(`NoticeStepComponent (${track})`, () => {
     expect(reads).toBe(1);
   });
 
+  it('sets the text direction for right-to-left notices', () => {
+    create({ ...mockNotice('ur'), textDirection: 'RTL' });
+    expect(component.textDir).toBe('rtl');
+    expect(fixture.nativeElement.querySelector('[dir="rtl"]')).not.toBeNull();
+    fixture.destroy();
+    create(mockNotice('hi'));
+    expect(component.textDir).toBeNull();
+    expect(fixture.nativeElement.querySelector('[dir="rtl"]')).toBeNull();
+  });
+
   it('shows the audio player only when the notice has audio', () => {
     create(mockNoticeNoAudio());
     expect(fixture.nativeElement.querySelector('audio')).toBeNull();

@@ -593,6 +593,23 @@ describe(`ConsentDialogComponent (${track})`, () => {
       expect(component.declaration).toBe('');
     });
 
+    it('plays the recording of the declaration shown: patient, then guardian', () => {
+      expect(component.declarationAudioUrl).toBeNull();
+      api.getNotice.and.returnValue(
+        of({
+          ...mockNotice('hi'),
+          declaration: 'Project patient',
+          representativeDeclaration: 'Project rep',
+          declarationAudioUrl: 'https://x/decl.mp3',
+          representativeDeclarationAudioUrl: 'https://x/rep.mp3',
+        })
+      );
+      ready();
+      expect(component.declarationAudioUrl).toBe('https://x/decl.mp3');
+      component.onMode('WITNESSED');
+      expect(component.declarationAudioUrl).toBe('https://x/rep.mp3');
+    });
+
     it('blocks Accept and says so when the notice publishes no declaration', () => {
       api.getNotice.and.returnValue(
         of({ ...mockNotice('hi'), declaration: undefined, representativeDeclaration: undefined })

@@ -21,7 +21,7 @@
       [attr.lang]="languageCode"
     >
       <p class="m-0 text-sm font-semibold text-foreground">{{ text?.declarationTitle }}</p>
-      <p class="consent-declaration-text m-0 text-sm leading-relaxed text-foreground">{{ declaration }}</p>
+      <p class="consent-declaration-text m-0 text-sm leading-relaxed text-foreground" [attr.lang]="languageCode" [attr.dir]="declarationDir">{{ declaration }}</p>
     </div>
   }
 

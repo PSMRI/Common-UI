@@ -22,9 +22,14 @@
           [zType]="language.languageCode === selected ? 'default' : 'outline'"
           [attr.aria-pressed]="language.languageCode === selected"
           [attr.lang]="language.languageCode"
+          [attr.dir]="dirOf(language)"
+          [attr.title]="language.languageName"
           (click)="select(language.languageCode)"
         >
-          {{ language.languageName }}
+          {{ labelOf(language) }}
+          @if (englishNameOf(language); as english) {
+            <span class="text-xs opacity-70" lang="en" dir="ltr">({{ english }})</span>
+          }
         </button>
       }
     </div>

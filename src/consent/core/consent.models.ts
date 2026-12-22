@@ -86,7 +86,13 @@ export interface NoticeLanguage {
   languageCode: string;
   languageName: string;
   hasAudio: boolean;
+  /** The language's own name (e.g. हिन्दी), shown in the picker; absent on older servers. */
+  nativeName?: string;
+  /** RTL for Urdu, Kashmiri and Sindhi; absent on older servers. */
+  textDirection?: TextDirection;
 }
+
+export type TextDirection = 'LTR' | 'RTL';
 
 /** Feature 003: who to contact for questions or complaints (FR-012, FR-013). */
 export interface GrievanceContact {
@@ -115,6 +121,10 @@ export interface Notice {
   /** Feature 003: wording for a guardian / representative; absent means the patient wording. */
   representativeDeclaration?: string;
   declarationAudioUrl?: string | null;
+  /** Recording of the guardian / representative wording; null when none was recorded. */
+  representativeDeclarationAudioUrl?: string | null;
+  /** Direction of the notice text; absent on older servers (then taken from the language). */
+  textDirection?: TextDirection;
   grievance?: GrievanceContact | null;
   /**
    * PROJECT: the project's own published message; CENTRAL: the platform message Consent-API
