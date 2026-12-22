@@ -36,6 +36,7 @@ import {
   inject,
 } from '@angular/core';
 import { Notice } from '../consent.models';
+import { isRtl } from '../consent-draft';
 
 /** Largest gap (s) between two timeupdate events still counted as listening, not seeking. */
 const MAX_PLAY_STEP = 1.5;
@@ -82,6 +83,11 @@ export abstract class NoticeStepBase implements AfterViewInit, OnChanges, OnDest
   ngOnDestroy(): void {
     this.stopNotice();
     this.disconnect();
+  }
+
+  /** rtl for Urdu, Kashmiri and Sindhi notices. */
+  get textDir(): 'rtl' | null {
+    return this.notice && isRtl(this.notice.languageCode, this.notice.textDirection) ? 'rtl' : null;
   }
 
   /** The browser can read text aloud (Web Speech API). */

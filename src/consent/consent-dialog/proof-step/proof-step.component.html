@@ -14,7 +14,7 @@
 
   <div *ngIf="mode" class="consent-declaration" [attr.lang]="languageCode">
     <p class="consent-declaration-title">{{ text?.declarationTitle }}</p>
-    <p class="consent-declaration-text">{{ declaration }}</p>
+    <p class="consent-declaration-text" [attr.dir]="declarationDir">{{ declaration }}</p>
   </div>
 
   <ng-container [ngSwitch]="mode">

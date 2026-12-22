@@ -13,9 +13,12 @@
         class="consent-btn consent-btn-primary"
         aria-pressed="true"
         [attr.lang]="language.languageCode"
+        [attr.dir]="dirOf(language)"
+        [attr.title]="language.languageName"
         (click)="select(language.languageCode)"
       >
-        {{ language.languageName }}
+        {{ labelOf(language) }}
+        <span *ngIf="englishNameOf(language) as english" class="consent-language-english" lang="en" dir="ltr">({{ english }})</span>
       </button>
       <button
         *ngIf="language.languageCode !== selected"
@@ -23,9 +26,12 @@
         class="consent-btn consent-btn-secondary"
         aria-pressed="false"
         [attr.lang]="language.languageCode"
+        [attr.dir]="dirOf(language)"
+        [attr.title]="language.languageName"
         (click)="select(language.languageCode)"
       >
-        {{ language.languageName }}
+        {{ labelOf(language) }}
+        <span *ngIf="englishNameOf(language) as english" class="consent-language-english" lang="en" dir="ltr">({{ english }})</span>
       </button>
     </ng-container>
   </div>

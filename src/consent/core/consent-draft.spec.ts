@@ -28,7 +28,9 @@ import {
   declarationWording,
   declineAll,
   decisionList,
+  declarationAudioUrl,
   filterRtl,
+  isRtl,
   grievanceText,
   guardianValid,
   mandatoryAllGranted,
@@ -100,6 +102,31 @@ describe('consent-draft', () => {
     expect(sortPurposes(mockPurposes()).map((p) => p.purposeCode)).toEqual([
       'P-REG', 'P-TRT', 'P-REM', 'P-SHR', 'P-FAM', 'P-TELE',
     ]);
+  });
+
+  it('isRtl follows the server direction, else the language', () => {
+    expect(isRtl('ur')).toBeTrue();
+    expect(isRtl('hi')).toBeFalse();
+    expect(isRtl('ur', 'LTR')).toBeFalse();
+    expect(isRtl('xx', 'RTL')).toBeTrue();
+    expect(isRtl(null)).toBeFalse();
+  });
+
+  it('declarationAudioUrl plays the recording of the wording shown', () => {
+    const notice = {
+      ...mockNotice('hi'),
+      declaration: 'Patient',
+      representativeDeclaration: 'Guardian',
+      declarationAudioUrl: 'https://x/decl.mp3',
+      representativeDeclarationAudioUrl: 'https://x/guardian.mp3',
+    };
+    expect(declarationAudioUrl(notice, 'PATIENT')).toBe('https://x/decl.mp3');
+    expect(declarationAudioUrl(notice, 'REPRESENTATIVE')).toBe('https://x/guardian.mp3');
+    // A guardian wording without its own recording: the browser voice, not the patient recording.
+    expect(declarationAudioUrl({ ...notice, representativeDeclarationAudioUrl: null }, 'REPRESENTATIVE')).toBeNull();
+    // No guardian wording: the patient wording is shown, so its recording plays.
+    expect(declarationAudioUrl({ ...notice, representativeDeclaration: '' }, 'REPRESENTATIVE')).toBe('https://x/decl.mp3');
+    expect(declarationAudioUrl({ ...notice, declarationAudioUrl: undefined }, 'PATIENT')).toBeNull();
   });
 
   it('filterRtl drops Urdu, Kashmiri and Sindhi', () => {

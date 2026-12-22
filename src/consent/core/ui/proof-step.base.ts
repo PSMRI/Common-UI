@@ -21,7 +21,7 @@
  */
 
 import { ChangeDetectorRef, Directive, EventEmitter, Input, NgZone, OnDestroy, Output, inject } from '@angular/core';
-import { AGREEMENT_MAX_SECONDS, AGREEMENT_MIN_SECONDS, READ_ALOUD_MAX_SECONDS } from '../consent-draft';
+import { AGREEMENT_MAX_SECONDS, AGREEMENT_MIN_SECONDS, READ_ALOUD_MAX_SECONDS, isRtl } from '../consent-draft';
 import { ConsentMode, Notice, ProofDraft, RecordingUploadState } from '../consent.models';
 import { canSpeak, speak, stopSpeaking } from '../speech.util';
 import { CapturedMedia } from './media-capture.base';
@@ -106,8 +106,15 @@ export abstract class ProofStepBase implements OnDestroy {
     }
   }
 
+  /** rtl for a declaration in Urdu, Kashmiri or Sindhi. */
+  get declarationDir(): 'rtl' | null {
+    return isRtl(this.languageCode, this.notice?.textDirection) ? 'rtl' : null;
+  }
+
   selectMode(mode: ConsentMode | null): void {
     this.stopDeclaration();
+    // Patient and guardian wordings have their own recordings: try the new one.
+    this.audioFailed = false;
     this.proof = {};
     this.modeChange.emit(mode);
     this.proofChange.emit(this.proof);

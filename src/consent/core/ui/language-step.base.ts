@@ -22,7 +22,8 @@
 
 import { Directive, EventEmitter, Input, OnInit, Output, inject, ChangeDetectorRef } from '@angular/core';
 import { ConsentApiService } from '../consent-api.service';
-import { filterRtl } from '../consent-draft';
+import { configuredLanguages } from '../consent-config';
+import { isRtl } from '../consent-draft';
 import { ConsentContextType, NoticeLanguage } from '../consent.models';
 
 /** Language step logic shared by the Material and Zard tracks (FR-002). */
@@ -33,6 +34,8 @@ export abstract class LanguageStepBase implements OnInit {
   @Input() context: ConsentContextType = 'REGISTRATION';
   /** The project whose notice languages are listed; null: the central notice's. */
   @Input() projectId: number | null = null;
+  /** The project's configured languages (config.languages); empty: every published language. */
+  @Input() languageCodes: string[] = [];
   @Output() languageSelected = new EventEmitter<string>();
 
   languages: NoticeLanguage[] = [];
@@ -52,7 +55,7 @@ export abstract class LanguageStepBase implements OnInit {
     this.failed = false;
     this.consentApi.getLanguages(this.context, this.projectId).subscribe({
       next: (languages) => {
-        this.languages = filterRtl(languages);
+        this.languages = configuredLanguages(languages, this.languageCodes);
         this.failed = this.languages.length === 0;
         this.loading = false;
         this.cdr.markForCheck();
@@ -64,6 +67,21 @@ export abstract class LanguageStepBase implements OnInit {
         this.cdr.markForCheck();
       },
     });
+  }
+
+  /** Picker label: the language's own name, as the server sends it. */
+  labelOf(language: NoticeLanguage): string {
+    return language.nativeName || language.languageName;
+  }
+
+  /** The English name beside the native one, when they differ. */
+  englishNameOf(language: NoticeLanguage): string {
+    const label = this.labelOf(language);
+    return language.languageName && language.languageName !== label ? language.languageName : '';
+  }
+
+  dirOf(language: NoticeLanguage): 'rtl' | null {
+    return isRtl(language.languageCode, language.textDirection) ? 'rtl' : null;
   }
 
   select(code: string): void {

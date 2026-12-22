@@ -117,8 +117,13 @@ export function applyPurposes(purposes: Purpose[], config: ContextConfig): Purpo
 
 /** Published languages the project offers, in the server's order; none configured means all. */
 export function allowedLanguages(languages: NoticeLanguage[], config: ContextConfig): NoticeLanguage[] {
-  const codes = config.languages || [];
-  return codes.length === 0
+  return configuredLanguages(languages, config.languages);
+}
+
+/** Published languages that are also in the project's list, in the server's order; none listed means all. */
+export function configuredLanguages(languages: NoticeLanguage[], codes: string[] | null | undefined): NoticeLanguage[] {
+  const wanted = codes || [];
+  return wanted.length === 0
     ? languages
-    : languages.filter((l) => codes.indexOf(l.languageCode) !== -1);
+    : languages.filter((l) => wanted.indexOf(l.languageCode) !== -1);
 }

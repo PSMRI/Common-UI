@@ -61,11 +61,39 @@ describe(`LanguageStepComponent (${track})`, () => {
     });
   });
 
-  it('loads languages and hides right-to-left ones', () => {
+  it('loads every published language, right-to-left ones included', () => {
     api.getLanguages.and.returnValue(of(mockLanguages()));
     create();
     expect(api.getLanguages).toHaveBeenCalledWith('REGISTRATION', null);
-    expect(buttons().map((b) => b.getAttribute('lang'))).toEqual(['en', 'hi', 'as']);
+    expect(buttons().map((b) => b.getAttribute('lang'))).toEqual(['en', 'hi', 'as', 'ur', 'ks', 'sd']);
+    expect(buttons().map((b) => b.getAttribute('dir'))).toEqual([null, null, null, 'rtl', 'rtl', 'rtl']);
+  });
+
+  it("shows only the project's configured languages, in the server's order", () => {
+    api.getLanguages.and.returnValue(of(mockLanguages()));
+    fixture = TestBed.createComponent(LanguageStepComponent);
+    component = fixture.componentInstance;
+    component.text = text;
+    component.languageCodes = ['ur', 'en', 'hi'];
+    fixture.detectChanges();
+    expect(buttons().map((b) => b.getAttribute('lang'))).toEqual(['en', 'hi', 'ur']);
+  });
+
+  it('shows the native name, with the English name beside it', () => {
+    api.getLanguages.and.returnValue(
+      of([
+        { languageCode: 'en', languageName: 'English', nativeName: 'English', hasAudio: false },
+        { languageCode: 'kn', languageName: 'Kannada', nativeName: 'ಕನ್ನಡ', hasAudio: true, textDirection: 'LTR' },
+        { languageCode: 'ur', languageName: 'Urdu', nativeName: 'اردو', hasAudio: false, textDirection: 'RTL' },
+      ])
+    );
+    create();
+    const [en, kn, ur] = buttons();
+    expect(en.textContent!.trim()).toBe('English');
+    expect(kn.textContent).toContain('ಕನ್ನಡ');
+    expect(kn.textContent).toContain('(Kannada)');
+    expect(kn.getAttribute('dir')).toBeNull();
+    expect(ur.getAttribute('dir')).toBe('rtl');
   });
 
   it("lists the project's languages for the dialog context (feature 003)", () => {
@@ -92,9 +120,13 @@ describe(`LanguageStepComponent (${track})`, () => {
     expect(buttons()[0].getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('shows unavailable when the list is empty after filtering', () => {
-    api.getLanguages.and.returnValue(of(mockLanguages().slice(3)));
-    create();
+  it('shows unavailable when none of the configured languages is published', () => {
+    api.getLanguages.and.returnValue(of(mockLanguages()));
+    fixture = TestBed.createComponent(LanguageStepComponent);
+    component = fixture.componentInstance;
+    component.text = text;
+    component.languageCodes = ['ta'];
+    fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('Unavailable');
   });
 
@@ -107,7 +139,7 @@ describe(`LanguageStepComponent (${track})`, () => {
     fixture.detectChanges();
     expect(api.getLanguages).toHaveBeenCalledTimes(2);
     expect(component.failed).toBeFalse();
-    expect(buttons().length).toBe(3);
+    expect(buttons().length).toBe(6);
   });
 
   (options.onPushContainer ? it : xit)('renders languages that arrive later inside an OnPush dialog container', () => {
@@ -118,7 +150,7 @@ describe(`LanguageStepComponent (${track})`, () => {
     host.detectChanges();
     later.next(mockLanguages());
     host.detectChanges();
-    expect(host.nativeElement.querySelectorAll('button[lang]').length).toBe(3);
+    expect(host.nativeElement.querySelectorAll('button[lang]').length).toBe(6);
   });
 });
 }

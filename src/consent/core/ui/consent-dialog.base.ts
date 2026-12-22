@@ -45,6 +45,7 @@ import { ConsentContextService } from '../consent-context.service';
 import {
   canAccept,
   createDraft,
+  declarationAudioUrl as declarationAudioUrlFor,
   declarationText,
   declarationWording,
   declineAll,
@@ -258,6 +259,19 @@ export abstract class ConsentDialogBase implements OnInit, DoCheck, OnDestroy {
       this.draft.notice,
       declarationWording(this.draft.mode)
     );
+  }
+
+  /** The recording of the declaration shown, or null to use the browser voice. */
+  get declarationAudioUrl(): string | null {
+    if (!this.draft.notice) {
+      return null;
+    }
+    return declarationAudioUrlFor(this.draft.notice, declarationWording(this.draft.mode));
+  }
+
+  /** The project's configured languages for this context; empty: every published language. */
+  get languageCodes(): string[] {
+    return this.contextConfig.languages || [];
   }
 
   loadNotice(languageCode: string): void {
