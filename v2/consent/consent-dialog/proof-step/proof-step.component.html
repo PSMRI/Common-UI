@@ -61,10 +61,14 @@
         </ol>
         @if (declarationAudioUrl && !audioFailed) {
           <audio
+            #declarationPlayer
             class="consent-declaration-audio w-full"
             controls
             [src]="declarationAudioUrl"
-            (ended)="onDeclarationAudioEnded()"
+            (play)="onDeclarationAudioPlay(declarationPlayer)"
+            (pause)="onDeclarationAudioPause(declarationPlayer)"
+            (timeupdate)="onDeclarationAudioTimeUpdate(declarationPlayer)"
+            (ended)="onDeclarationAudioEnded(declarationPlayer)"
             (error)="onDeclarationAudioError()"
           ></audio>
         } @else if (canPlayDeclaration) {

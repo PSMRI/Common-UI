@@ -340,6 +340,22 @@ describe('consent-draft', () => {
       expect(toSaveRequest({ ...base, mode: 'VOICE_CLIP' }, ctx, 42, ['e-1'], []).evidenceIds).toEqual(['e-1']);
     });
 
+    it('sends the audio plays, or an empty list when nothing was played', () => {
+      const base = grantAll(withNotice(createDraft(), mockNotice('hi')));
+      expect(toSaveRequest({ ...base, mode: 'OTP' }, ctx, 42, [], []).audioPlaybacks).toEqual([]);
+      const plays = [
+        {
+          audioType: 'MESSAGE' as const,
+          startedAt: '2026-12-22T10:01:10.000Z',
+          endedAt: '2026-12-22T10:02:05.000Z',
+          playedSeconds: 55,
+          playedToEnd: true,
+        },
+      ];
+      const req = toSaveRequest({ ...base, mode: 'OTP' }, ctx, 42, [], [], 'NEW', { audioPlaybacks: plays });
+      expect(req.audioPlaybacks).toEqual(plays);
+    });
+
     it('confirms Read aloud from the patient\'s Yes and sends the project version', () => {
       const base = grantAll(withNotice(createDraft(), mockNotice('hi')));
       const req = toSaveRequest(

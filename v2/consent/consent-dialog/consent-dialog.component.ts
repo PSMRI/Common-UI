@@ -37,6 +37,7 @@ import {
 import { ZardButtonComponent } from 'Common-UI/v2/ui/button';
 import { ZardDialogRef, Z_MODAL_DATA } from 'Common-UI/v2/ui/dialog';
 import { ConsentDialogOptions, ConsentDialogResult } from '../../../src/consent/core/consent.models';
+import { AudioPlaybackLog } from '../../../src/consent/core/ui/audio-playback.log';
 import { ConsentDialogBase } from '../../../src/consent/core/ui/consent-dialog.base';
 import { LanguageStepComponent } from './language-step/language-step.component';
 import { NoticeStepComponent } from './notice-step/notice-step.component';
@@ -56,6 +57,8 @@ import { PurposesStepComponent } from './purposes-step/purposes-step.component';
     PurposesStepComponent,
     ProofStepComponent,
   ],
+  // One log per opening: the notice and proof steps record each audio play for the save.
+  providers: [AudioPlaybackLog],
   viewProviders: [
     provideIcons({
       lucideCircleAlert,
