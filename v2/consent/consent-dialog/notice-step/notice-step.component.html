@@ -7,6 +7,8 @@
         controls
         class="w-full"
         [src]="notice.audioUrl"
+        (play)="onPlay(player)"
+        (pause)="onPause(player)"
         (timeupdate)="onTimeUpdate(player)"
         (ended)="onEnded(player)"
         (error)="onAudioError()"
@@ -31,6 +33,7 @@
     class="max-h-64 overflow-y-auto rounded-lg border border-input bg-background p-4 text-sm leading-relaxed text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
     tabindex="0"
     [attr.lang]="notice.languageCode"
+    [attr.dir]="textDir"
     [attr.aria-label]="text?.title"
     (scroll)="onScroll()"
   >

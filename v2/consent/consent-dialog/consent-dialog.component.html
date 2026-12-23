@@ -49,6 +49,7 @@
         [selected]="draft.languageCode"
         [context]="options.context"
         [projectId]="config.projectId"
+        [languageCodes]="languageCodes"
         (languageSelected)="loadNotice($event)"
       ></app-consent-language-step>
     } @else if (step === 'DECIDE' && draft.notice) {
@@ -91,7 +92,7 @@
           [audioPlayedToEnd]="draft.audioPlayedToEnd"
           [declaration]="declaration"
           [languageCode]="draft.notice.languageCode"
-          [declarationAudioUrl]="draft.notice.declarationAudioUrl || null"
+          [declarationAudioUrl]="declarationAudioUrl"
           [recordingUpload]="recordingUpload"
           (uploadRecording)="uploadRecording()"
           (declarationRefused)="decline()"

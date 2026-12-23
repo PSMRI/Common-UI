@@ -45,6 +45,7 @@ import { ConsentContextService } from '../consent-context.service';
 import {
   canAccept,
   createDraft,
+  declarationAudioUrl as declarationAudioUrlFor,
   declarationText,
   declarationWording,
   declineAll,
@@ -70,6 +71,7 @@ import {
   RecordingUploadState,
 } from '../consent.models';
 import { maskPhone, sha256Hex, uuidV4 } from '../evidence.util';
+import { AudioPlaybackLog } from './audio-playback.log';
 
 interface EvidenceItem {
   type: EvidenceType;
@@ -111,6 +113,8 @@ export abstract class ConsentDialogBase implements OnInit, DoCheck, OnDestroy {
   protected consentContext = inject(ConsentContextService);
   protected consentConfig = inject(ConsentConfigService);
   protected confirmationService = inject(ConfirmationService);
+  /** Provided by each track's dialog component; its notice and proof steps write to it. */
+  protected playbackLog = inject(AudioPlaybackLog);
   httpServiceService = inject(HttpServiceService);
   // Zard's dialog container is OnPush: async updates must mark this view for checking.
   protected cdr = inject(ChangeDetectorRef);
@@ -260,6 +264,19 @@ export abstract class ConsentDialogBase implements OnInit, DoCheck, OnDestroy {
     );
   }
 
+  /** The recording of the declaration shown, or null to use the browser voice. */
+  get declarationAudioUrl(): string | null {
+    if (!this.draft.notice) {
+      return null;
+    }
+    return declarationAudioUrlFor(this.draft.notice, declarationWording(this.draft.mode));
+  }
+
+  /** The project's configured languages for this context; empty: every published language. */
+  get languageCodes(): string[] {
+    return this.contextConfig.languages || [];
+  }
+
   loadNotice(languageCode: string): void {
     this.loadingNotice = true;
     this.failed = false;
@@ -282,6 +299,7 @@ export abstract class ConsentDialogBase implements OnInit, DoCheck, OnDestroy {
             return;
           }
           this.draft = withNotice(this.draft, notice);
+          this.playbackLog.reset();
           if (!this.draft.mode) {
             this.draft = { ...this.draft, mode: this.defaultMode() };
           }
@@ -480,6 +498,7 @@ export abstract class ConsentDialogBase implements OnInit, DoCheck, OnDestroy {
               notifyPhone: this.options.patientPhone || null,
               projectId: this.config ? this.config.projectId : null,
               configVersion: this.config ? this.config.version : null,
+              audioPlaybacks: this.playbackLog.playbacks(),
             }
           );
           if (this.deferSave(notice, draft)) {

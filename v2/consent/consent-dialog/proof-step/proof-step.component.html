@@ -21,7 +21,7 @@
       [attr.lang]="languageCode"
     >
       <p class="m-0 text-sm font-semibold text-foreground">{{ text?.declarationTitle }}</p>
-      <p class="consent-declaration-text m-0 text-sm leading-relaxed text-foreground">{{ declaration }}</p>
+      <p class="consent-declaration-text m-0 text-sm leading-relaxed text-foreground" [attr.lang]="languageCode" [attr.dir]="declarationDir">{{ declaration }}</p>
     </div>
   }
 
@@ -61,10 +61,14 @@
         </ol>
         @if (declarationAudioUrl && !audioFailed) {
           <audio
+            #declarationPlayer
             class="consent-declaration-audio w-full"
             controls
             [src]="declarationAudioUrl"
-            (ended)="onDeclarationAudioEnded()"
+            (play)="onDeclarationAudioPlay(declarationPlayer)"
+            (pause)="onDeclarationAudioPause(declarationPlayer)"
+            (timeupdate)="onDeclarationAudioTimeUpdate(declarationPlayer)"
+            (ended)="onDeclarationAudioEnded(declarationPlayer)"
             (error)="onDeclarationAudioError()"
           ></audio>
         } @else if (canPlayDeclaration) {

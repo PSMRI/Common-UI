@@ -22,6 +22,7 @@
 
 // Pure consent-dialog rules shared by both UI tracks (data-model.md). No Angular imports.
 import {
+  AudioPlayback,
   ConsentCaptureContext,
   ConsentDeclaration,
   ConsentDialogResult,
@@ -41,8 +42,16 @@ import {
 } from './consent.models';
 import { isVoiceDurationValid, uuidV4 } from './evidence.util';
 
-/** Right-to-left notice languages not offered in this release (FR-002). */
+/** Right-to-left notice languages: Urdu, Kashmiri and Sindhi. */
 export const RTL_LANGUAGE_CODES = ['ur', 'ks', 'sd'];
+
+/** The notice text runs right to left: the server says so, or the language is Urdu, Kashmiri or Sindhi. */
+export function isRtl(languageCode: string | null | undefined, textDirection?: string | null): boolean {
+  if (textDirection) {
+    return textDirection.toUpperCase() === 'RTL';
+  }
+  return !!languageCode && RTL_LANGUAGE_CODES.indexOf(languageCode) !== -1;
+}
 
 const MAX_TEXT = 100;
 const INDIAN_MOBILE = /^[6-9]\d{9}$/;
@@ -62,6 +71,8 @@ export interface SaveExtras {
   /** From fetchConsentConfig (projectId, version); null when the platform default was used. */
   projectId?: number | null;
   configVersion?: number | null;
+  /** Plays of the message and declaration audio. */
+  audioPlaybacks?: AudioPlayback[];
 }
 
 export function createDraft(): ConsentDraft {
@@ -279,6 +290,21 @@ export function declarationText(
   return notice.declaration || '';
 }
 
+/**
+ * The recording of the declaration shown for this wording, or null to use the browser voice. A
+ * guardian gets the guardian recording; when the notice has no guardian wording the patient wording
+ * is shown, so its recording plays.
+ */
+export function declarationAudioUrl(
+  notice: Notice,
+  wording: DeclarationWording
+): string | null {
+  if (wording === 'REPRESENTATIVE' && notice.representativeDeclaration) {
+    return notice.representativeDeclarationAudioUrl || null;
+  }
+  return notice.declarationAudioUrl || null;
+}
+
 /** The notice's grievance text for the confirmation; empty when it has none. */
 export function grievanceText(notice: Notice): string {
   return (notice.grievanceInfo || '').trim();
@@ -375,6 +401,7 @@ export function toSaveRequest(
       granted && extras.notifyPhone
         ? { channel: 'SMS', phone: extras.notifyPhone }
         : null,
+    audioPlaybacks: extras.audioPlaybacks || [],
   };
 }
 

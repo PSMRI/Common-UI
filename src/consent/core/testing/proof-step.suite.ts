@@ -288,6 +288,22 @@ describe(`ProofStepComponent (${track})`, () => {
         expect(fixture.nativeElement.querySelector('.consent-declaration-yes')).not.toBeNull();
       });
 
+      it('a mode change tries the new recording again after a broken one', () => {
+        component.declarationAudioUrl = 'https://example.org/decl.mp3';
+        show('READ_ALOUD');
+        component.onDeclarationAudioError();
+        expect(component.audioFailed).toBeTrue();
+        component.selectMode('WITNESSED');
+        expect(component.audioFailed).toBeFalse();
+      });
+
+      it('sets the declaration direction for right-to-left languages', () => {
+        component.languageCode = 'ur';
+        expect(component.declarationDir).toBe('rtl');
+        component.languageCode = 'hi';
+        expect(component.declarationDir).toBeNull();
+      });
+
       it('a mode change or closing stops speech', () => {
         show('READ_ALOUD');
         component.playDeclaration();
