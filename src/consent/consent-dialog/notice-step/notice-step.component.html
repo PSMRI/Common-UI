@@ -5,6 +5,8 @@
       #player
       controls
       [src]="notice.audioUrl"
+      (play)="onPlay(player)"
+      (pause)="onPause(player)"
       (timeupdate)="onTimeUpdate(player)"
       (ended)="onEnded(player)"
       (error)="onAudioError()"

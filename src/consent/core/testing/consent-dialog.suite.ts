@@ -39,6 +39,7 @@ import {
   mockSaveResponseOffline,
 } from './consent.mock';
 import { InjectionToken, Type } from '@angular/core';
+import { AudioPlaybackLog } from '../ui/audio-playback.log';
 import { ConsentDialogBase } from '../ui/consent-dialog.base';
 import { NOT_CONFIGURED_CONTEXT } from '../consent-config';
 import { ConsentConfigUnavailable, ResolvedConsentConfig } from '../consent-config.models';
@@ -305,6 +306,7 @@ describe(`ConsentDialogComponent (${track})`, () => {
       wording: 'PATIENT',
     });
     expect(req.notify).toBeNull();
+    expect(req.audioPlaybacks).toEqual([]);
     // Feature 003: the confirmation stays open until Done.
     fixture.detectChanges();
     expect(component.step).toBe('DONE');
@@ -312,6 +314,23 @@ describe(`ConsentDialogComponent (${track})`, () => {
     buttonByText('Done').click();
     expect(dialogRef.close).toHaveBeenCalledWith(
       jasmine.objectContaining({ outcome: 'GRANTED', consentId: 'c-1', consentingParty: 'SELF', syncStatus: 'SYNCED' })
+    );
+  });
+
+  it('sends the audio plays logged for this notice, and drops them on a language change', () => {
+    const log = fixture.debugElement.injector.get(AudioPlaybackLog);
+    // Played before the notice loads (another language): dropped by the load in ready().
+    log.start({}, 'DECLARATION', true);
+    ready();
+    const message = {};
+    log.start(message, 'MESSAGE');
+    log.progress(message, 12);
+    log.finish(message, true);
+    buttonByText('Accept').click();
+    const [req] = api.saveConsent.calls.mostRecent().args;
+    expect(req.audioPlaybacks!.length).toBe(1);
+    expect(req.audioPlaybacks![0]).toEqual(
+      jasmine.objectContaining({ audioType: 'MESSAGE', playedSeconds: 12, playedToEnd: true })
     );
   });
 

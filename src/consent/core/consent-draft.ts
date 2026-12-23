@@ -22,6 +22,7 @@
 
 // Pure consent-dialog rules shared by both UI tracks (data-model.md). No Angular imports.
 import {
+  AudioPlayback,
   ConsentCaptureContext,
   ConsentDeclaration,
   ConsentDialogResult,
@@ -70,6 +71,8 @@ export interface SaveExtras {
   /** From fetchConsentConfig (projectId, version); null when the platform default was used. */
   projectId?: number | null;
   configVersion?: number | null;
+  /** Plays of the message and declaration audio. */
+  audioPlaybacks?: AudioPlayback[];
 }
 
 export function createDraft(): ConsentDraft {
@@ -398,6 +401,7 @@ export function toSaveRequest(
       granted && extras.notifyPhone
         ? { channel: 'SMS', phone: extras.notifyPhone }
         : null,
+    audioPlaybacks: extras.audioPlaybacks || [],
   };
 }
 

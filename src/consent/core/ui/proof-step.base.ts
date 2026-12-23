@@ -25,6 +25,7 @@ import { AGREEMENT_MAX_SECONDS, AGREEMENT_MIN_SECONDS, READ_ALOUD_MAX_SECONDS, i
 import { ConsentMode, Notice, ProofDraft, RecordingUploadState } from '../consent.models';
 import { canSpeak, speak, stopSpeaking } from '../speech.util';
 import { CapturedMedia } from './media-capture.base';
+import { AudioElementTracker, AudioPlaybackLog } from './audio-playback.log';
 
 export const CONSENT_MODES: { mode: ConsentMode; key: string }[] = [
   { mode: 'SELF_READ', key: 'modeSelfRead' },
@@ -82,6 +83,9 @@ export abstract class ProofStepBase implements OnDestroy {
   // Zard's dialog container is OnPush: speech callbacks must mark this view for checking.
   protected cdr = inject(ChangeDetectorRef);
   private zone = inject(NgZone);
+  /** Absent outside the consent dialog (e.g. a step tested on its own). */
+  private playbackLog = inject(AudioPlaybackLog, { optional: true });
+  private player = new AudioElementTracker(this.playbackLog, 'DECLARATION');
 
   /** Read aloud can play the declaration: configured audio that loads, or the browser voice. */
   get canPlayDeclaration(): boolean {
@@ -95,6 +99,7 @@ export abstract class ProofStepBase implements OnDestroy {
 
   ngOnDestroy(): void {
     this.stopDeclaration();
+    this.player.release();
   }
 
   /** Modes are single-choice checkboxes: ticking one picks it, unticking the picked one clears it. */
@@ -113,6 +118,8 @@ export abstract class ProofStepBase implements OnDestroy {
 
   selectMode(mode: ConsentMode | null): void {
     this.stopDeclaration();
+    // The mode's declaration player may go away without a pause event.
+    this.player.release();
     // Patient and guardian wordings have their own recordings: try the new one.
     this.audioFailed = false;
     this.proof = {};
@@ -129,11 +136,13 @@ export abstract class ProofStepBase implements OnDestroy {
     if (!this.speechAvailable()) {
       return;
     }
+    this.stopDeclaration();
     const utterance = speak(this.declaration, this.languageCode, (completed) =>
       this.zone.run(() => this.finishSpeech(utterance, completed))
     );
     this.utterance = utterance;
     this.speaking = true;
+    this.playbackLog?.start(utterance, 'DECLARATION', true);
   }
 
   /** Read aloud: the patient's answer when staff ask for consent; No starts the decline. */
@@ -146,17 +155,34 @@ export abstract class ProofStepBase implements OnDestroy {
 
   stopDeclaration(): void {
     if (this.utterance) {
+      this.playbackLog?.finish(this.utterance, false);
       this.utterance = null;
       this.speaking = false;
       stopSpeaking();
     }
   }
 
-  onDeclarationAudioEnded(): void {
+  onDeclarationAudioPlay(audio: HTMLAudioElement): void {
+    this.player.play(audio);
+  }
+
+  onDeclarationAudioPause(audio: HTMLAudioElement): void {
+    this.player.stop(audio);
+  }
+
+  onDeclarationAudioTimeUpdate(audio: HTMLAudioElement): void {
+    this.player.timeUpdate(audio);
+  }
+
+  onDeclarationAudioEnded(audio?: HTMLAudioElement): void {
+    if (audio) {
+      this.player.stop(audio);
+    }
     this.update({ declarationPlayed: true });
   }
 
   onDeclarationAudioError(): void {
+    this.player.release();
     this.audioFailed = true;
   }
 
@@ -187,6 +213,7 @@ export abstract class ProofStepBase implements OnDestroy {
     if (this.utterance !== utterance) {
       return; // stopped or replaced
     }
+    this.playbackLog?.finish(utterance, completed);
     this.utterance = null;
     this.speaking = false;
     if (completed) {

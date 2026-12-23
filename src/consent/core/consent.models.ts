@@ -261,6 +261,20 @@ export interface SaveConsentRequest {
   declaration?: ConsentDeclaration | null;
   /** Feature 003: SMS the Consent ID and grievance contact (FR-014). */
   notify?: { channel: 'SMS'; phone: string } | null;
+  /** Each play of the consent message or declaration audio, in start order. */
+  audioPlaybacks?: AudioPlayback[];
+}
+
+/** MESSAGE: the consent message (notice); DECLARATION: the agreement declaration. */
+export type AudioPlaybackType = 'MESSAGE' | 'DECLARATION';
+
+/** One play of a recording, or of the browser voice when there is none. Times are ISO-8601 UTC. */
+export interface AudioPlayback {
+  audioType: AudioPlaybackType;
+  startedAt: string;
+  endedAt: string;
+  playedSeconds: number;
+  playedToEnd: boolean;
 }
 
 export interface SaveConsentResponse {

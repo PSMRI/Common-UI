@@ -36,10 +36,8 @@ import {
   inject,
 } from '@angular/core';
 import { Notice } from '../consent.models';
+import { AudioElementTracker, AudioPlaybackLog, MAX_PLAY_STEP } from './audio-playback.log';
 import { isRtl } from '../consent-draft';
-
-/** Largest gap (s) between two timeupdate events still counted as listening, not seeking. */
-const MAX_PLAY_STEP = 1.5;
 
 /** BCP 47 tag for speech: 'hi' -> 'hi-IN'; tags that already have a region are kept. */
 export function speechLang(code: string): string {
@@ -62,6 +60,9 @@ export abstract class NoticeStepBase implements AfterViewInit, OnChanges, OnDest
   // Zard's dialog container is OnPush: async updates must mark this view for checking.
   protected cdr = inject(ChangeDetectorRef);
   private zone = inject(NgZone);
+  /** Absent outside the consent dialog (e.g. a step tested on its own). */
+  private playbackLog = inject(AudioPlaybackLog, { optional: true });
+  private player = new AudioElementTracker(this.playbackLog, 'MESSAGE');
   private utterance: SpeechSynthesisUtterance | null = null;
   private observer: IntersectionObserver | null = null;
   private reported = false;
@@ -71,6 +72,7 @@ export abstract class NoticeStepBase implements AfterViewInit, OnChanges, OnDest
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['notice'] && !changes['notice'].firstChange) {
       this.stopNotice();
+      this.player.release();
       this.reset();
       this.watchEnd();
     }
@@ -82,6 +84,7 @@ export abstract class NoticeStepBase implements AfterViewInit, OnChanges, OnDest
 
   ngOnDestroy(): void {
     this.stopNotice();
+    this.player.release();
     this.disconnect();
   }
 
@@ -117,11 +120,13 @@ export abstract class NoticeStepBase implements AfterViewInit, OnChanges, OnDest
     utterance.onerror = () => this.zone.run(() => this.finishSpeech(utterance, false));
     this.utterance = utterance;
     this.speaking = true;
+    this.playbackLog?.start(utterance, 'MESSAGE', true);
     synth.speak(utterance);
   }
 
   stopNotice(): void {
     if (this.utterance) {
+      this.playbackLog?.finish(this.utterance, false);
       this.utterance = null;
       this.speaking = false;
       window.speechSynthesis.cancel();
@@ -132,6 +137,7 @@ export abstract class NoticeStepBase implements AfterViewInit, OnChanges, OnDest
     if (this.utterance !== utterance) {
       return; // stopped or replaced
     }
+    this.playbackLog?.finish(utterance, completed);
     this.utterance = null;
     this.speaking = false;
     if (completed) {
@@ -148,7 +154,16 @@ export abstract class NoticeStepBase implements AfterViewInit, OnChanges, OnDest
     }
   }
 
+  onPlay(audio: HTMLAudioElement): void {
+    this.player.play(audio);
+  }
+
+  onPause(audio: HTMLAudioElement): void {
+    this.player.stop(audio);
+  }
+
   onTimeUpdate(audio: HTMLAudioElement): void {
+    this.player.timeUpdate(audio);
     const step = audio.currentTime - this.lastTime;
     if (step > 0 && step <= MAX_PLAY_STEP) {
       this.playedSeconds += step;
@@ -157,6 +172,7 @@ export abstract class NoticeStepBase implements AfterViewInit, OnChanges, OnDest
   }
 
   onEnded(audio: HTMLAudioElement): void {
+    this.player.stop(audio);
     if (this.playedSeconds >= audio.duration - MAX_PLAY_STEP) {
       this.audioPlayedToEnd.emit();
       this.reportRead();
@@ -164,6 +180,7 @@ export abstract class NoticeStepBase implements AfterViewInit, OnChanges, OnDest
   }
 
   onAudioError(): void {
+    this.player.release();
     this.audioFailed = true;
   }
 

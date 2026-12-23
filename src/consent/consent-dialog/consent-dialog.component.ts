@@ -28,6 +28,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { MatIconModule } from '@angular/material/icon';
 import { ConsentDialogOptions, ConsentDialogResult } from '../core/consent.models';
+import { AudioPlaybackLog } from '../core/ui/audio-playback.log';
 import { ConsentDialogBase } from '../core/ui/consent-dialog.base';
 import { DeclineConfirmComponent, DeclineConfirmData } from '../decline-confirm/decline-confirm.component';
 import { LanguageStepComponent } from './language-step/language-step.component';
@@ -51,6 +52,8 @@ import { PurposesStepComponent } from './purposes-step/purposes-step.component';
     PurposesStepComponent,
     ProofStepComponent,
   ],
+  // One log per opening: the notice and proof steps record each audio play for the save.
+  providers: [AudioPlaybackLog],
 })
 export class ConsentDialogComponent extends ConsentDialogBase {
   private datePipe = new DatePipe('en-US');
