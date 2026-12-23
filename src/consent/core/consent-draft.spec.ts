@@ -28,7 +28,9 @@ import {
   declarationWording,
   declineAll,
   decisionList,
+  declarationAudioUrl,
   filterRtl,
+  isRtl,
   grievanceText,
   guardianValid,
   mandatoryAllGranted,
@@ -100,6 +102,31 @@ describe('consent-draft', () => {
     expect(sortPurposes(mockPurposes()).map((p) => p.purposeCode)).toEqual([
       'P-REG', 'P-TRT', 'P-REM', 'P-SHR', 'P-FAM', 'P-TELE',
     ]);
+  });
+
+  it('isRtl follows the server direction, else the language', () => {
+    expect(isRtl('ur')).toBeTrue();
+    expect(isRtl('hi')).toBeFalse();
+    expect(isRtl('ur', 'LTR')).toBeFalse();
+    expect(isRtl('xx', 'RTL')).toBeTrue();
+    expect(isRtl(null)).toBeFalse();
+  });
+
+  it('declarationAudioUrl plays the recording of the wording shown', () => {
+    const notice = {
+      ...mockNotice('hi'),
+      declaration: 'Patient',
+      representativeDeclaration: 'Guardian',
+      declarationAudioUrl: 'https://x/decl.mp3',
+      representativeDeclarationAudioUrl: 'https://x/guardian.mp3',
+    };
+    expect(declarationAudioUrl(notice, 'PATIENT')).toBe('https://x/decl.mp3');
+    expect(declarationAudioUrl(notice, 'REPRESENTATIVE')).toBe('https://x/guardian.mp3');
+    // A guardian wording without its own recording: the browser voice, not the patient recording.
+    expect(declarationAudioUrl({ ...notice, representativeDeclarationAudioUrl: null }, 'REPRESENTATIVE')).toBeNull();
+    // No guardian wording: the patient wording is shown, so its recording plays.
+    expect(declarationAudioUrl({ ...notice, representativeDeclaration: '' }, 'REPRESENTATIVE')).toBe('https://x/decl.mp3');
+    expect(declarationAudioUrl({ ...notice, declarationAudioUrl: undefined }, 'PATIENT')).toBeNull();
   });
 
   it('filterRtl drops Urdu, Kashmiri and Sindhi', () => {
@@ -311,6 +338,22 @@ describe('consent-draft', () => {
       expect(toSaveRequest({ ...base, mode: 'OTP', proof: { otpChallengeId: 'otp-1' } }, ctx, 42, [], []).proof.otpChallengeId).toBe('otp-1');
       expect(toSaveRequest({ ...base, mode: 'OTP', proof: {} }, ctx, 42, [], []).proof.otpChallengeId).toBeNull();
       expect(toSaveRequest({ ...base, mode: 'VOICE_CLIP' }, ctx, 42, ['e-1'], []).evidenceIds).toEqual(['e-1']);
+    });
+
+    it('sends the audio plays, or an empty list when nothing was played', () => {
+      const base = grantAll(withNotice(createDraft(), mockNotice('hi')));
+      expect(toSaveRequest({ ...base, mode: 'OTP' }, ctx, 42, [], []).audioPlaybacks).toEqual([]);
+      const plays = [
+        {
+          audioType: 'MESSAGE' as const,
+          startedAt: '2026-12-22T10:01:10.000Z',
+          endedAt: '2026-12-22T10:02:05.000Z',
+          playedSeconds: 55,
+          playedToEnd: true,
+        },
+      ];
+      const req = toSaveRequest({ ...base, mode: 'OTP' }, ctx, 42, [], [], 'NEW', { audioPlaybacks: plays });
+      expect(req.audioPlaybacks).toEqual(plays);
     });
 
     it('confirms Read aloud from the patient\'s Yes and sends the project version', () => {

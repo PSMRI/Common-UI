@@ -1,2 +1,9 @@
 .consent-step { display: flex; flex-direction: column; gap: 12px; }
 .consent-options { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Language picker: the English name after the language's own name. */
+.consent-language-english {
+  margin-inline-start: 4px;
+  font-size: 0.85em;
+  opacity: 0.75;
+}
