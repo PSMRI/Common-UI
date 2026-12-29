@@ -27,6 +27,7 @@ import {
 import { maskPhone } from '../../consent/core/evidence.util';
 import { SessionStorageService } from '../services/session-storage.service';
 import {
+  AccessLogService,
   ConsentApiService,
   ConsentConfigService,
   ConsentDialogResult,
@@ -67,6 +68,7 @@ export class RegistrationComponent {
   private readonly consentDialog = inject(ConsentDialogService);
   private readonly consentConfig = inject(ConsentConfigService);
   private readonly consentApi = inject(ConsentApiService);
+  private readonly accessLog = inject(AccessLogService);
   disableGenerateOTP = false;
   isSubmitting = false;
   today = new Date();
@@ -252,6 +254,7 @@ export class RegistrationComponent {
             // let otherFieldsData = JSON.parse(res.otherFields);
             // let data = Object.assign({}, res, otherFieldsData)
             this.revisitData = Object.assign({}, data);
+            this.accessLog.record('VIEW', 'REGISTRATION', this.revisitData.beneficiaryRegID);
             console.log('revist Data json', data);
           } else {
             this.redirectToSearch();
@@ -727,6 +730,7 @@ export class RegistrationComponent {
           .updateBeneficiary(finalReqObj)
           .subscribe((res: any) => {
             if (res && res.statusCode === 200) {
+              this.accessLog.record('EDIT', 'REGISTRATION', this.revisitData?.beneficiaryRegID);
               this.confirmationService.alert(res.data.response, 'success');
               const personalForm = Object.assign(
                 {},

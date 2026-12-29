@@ -25,6 +25,9 @@ export * from './core/consent.models';
 export { isConsentFeatureEnabled } from './core/consent-feature';
 export { consentRefusalFrom } from './core/consent-refusal';
 export { ConsentApiService } from './core/consent-api.service';
+// Data-access log (Consent-API feature 022).
+export * from './core/access-log.models';
+export { AccessLogService } from './core/access-log.service';
 export { ConsentDialogService } from './consent-dialog.service';
 // Feature 003: consent for patients who are already registered.
 export {
