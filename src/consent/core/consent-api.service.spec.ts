@@ -61,6 +61,18 @@ describe('ConsentApiService', () => {
     env.consentManagement = original;
   });
 
+  it('sends data-access log entries without an Idempotency-Key', () => {
+    let out: unknown;
+    const body = { serviceLine: 'MMU', events: [] };
+    service.logAccess(body).subscribe((v) => (out = v));
+    const req = http.expectOne('http://api/consent/v1/access-logs');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(body);
+    expect(req.request.headers.has('Idempotency-Key')).toBeFalse();
+    req.flush(mockOk([{ clientEventId: 'a', status: 'ACCEPTED' }]));
+    expect(out).toEqual([{ clientEventId: 'a', status: 'ACCEPTED' }] as unknown);
+  });
+
   it('gets notice languages', () => {
     let out: unknown;
     service.getLanguages('REGISTRATION').subscribe((v) => (out = v));

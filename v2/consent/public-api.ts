@@ -25,6 +25,9 @@ export * from '../../src/consent/core/consent.models';
 export { isConsentFeatureEnabled } from '../../src/consent/core/consent-feature';
 export { consentRefusalFrom } from '../../src/consent/core/consent-refusal';
 export { ConsentApiService } from '../../src/consent/core/consent-api.service';
+// Data-access log (Consent-API feature 022).
+export * from '../../src/consent/core/access-log.models';
+export { AccessLogService } from '../../src/consent/core/access-log.service';
 export { forRegisteredPatient } from '../../src/consent/core/consent-draft';
 export { ConsentDialogService } from './consent-dialog.service';
 export { ConsentDialogComponent } from './consent-dialog/consent-dialog.component';

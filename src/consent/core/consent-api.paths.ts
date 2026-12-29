@@ -75,4 +75,6 @@ export const CONSENT_PATHS = {
     `/consent/v1/access-grants/${encodeURIComponent(grantId)}/approve`,
   revokeAccess: (grantId: string) =>
     `/consent/v1/access-grants/${encodeURIComponent(grantId)}/revoke`,
+  /** API 27: data-access log (feature 022). */
+  accessLogs: '/consent/v1/access-logs',
 };

@@ -24,6 +24,7 @@ import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http
 import { Injectable } from '@angular/core';
 import { Observable, forkJoin, of, throwError } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
+import { AccessLogRequest, AccessLogResult } from './access-log.models';
 import { CONSENT_PATHS } from './consent-api.paths';
 import { consentApiBase } from './consent-feature';
 import {
@@ -292,6 +293,13 @@ export class ConsentApiService {
         {},
         { headers: this.keyHeader(idempotencyKey) }
       )
+    );
+  }
+
+  /** API 27: one result per entry. No Idempotency-Key: each entry has its own clientEventId. */
+  logAccess(req: AccessLogRequest): Observable<AccessLogResult[]> {
+    return this.unwrap(
+      this.http.post<OutputResponse<AccessLogResult[]>>(this.url(CONSENT_PATHS.accessLogs), req)
     );
   }
 
